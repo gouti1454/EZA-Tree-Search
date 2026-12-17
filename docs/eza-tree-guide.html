@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Linux tree &amp; Directory Structure Commands with EZA</title>
+  <style>
+    body { background:#0f1117; color:#e6edf3; font-family:system-ui,-apple-system,sans-serif; line-height:1.6; max-width:960px; margin:0 auto; padding:24px; }
+    h1, h2, h3 { color:#58a6ff; }
+    pre { background:#161b22; border:1px solid #30363d; border-radius:6px; padding:14px; overflow-x:auto; }
+    code { font-family:monospace; color:#79c0ff; }
+    pre code { color:#e6edf3; }
+    table { width:100%; border-collapse:collapse; margin:16px 0; }
+    th, td { border:1px solid #30363d; padding:8px 12px; text-align:left; }
+    th { background:#161b22; }
+    blockquote { border-left:3px solid #58a6ff; margin:16px 0; padding:6px 14px; background:#161b22; }
+  </style>
+</head>
+<body>
+<article>
+<h1>Cross-Platform TREE Alias &amp; HTML Exporter with EZA (Linux &amp; Windows)</h1>
+<div class="post-body-content">
+  <p>
+    This walkthrough captures the complete sequence for installing <strong>eza</strong>, configuring persistent tree and Git aliases, fixing file ownership, exporting interactive collapsible HTML directory trees using <code>tree2html.py</code> and <code>htree</code> across <strong>Ubuntu Linux (Bash)</strong> and <strong>Windows 11 (PowerShell)</strong>, and merging multi-drive snapshots to find duplicate files.
+  </p>
+
+  <h2>Part 1: Linux (Ubuntu / Bash) Setup</h2>
+
+  <h3>Step 1: Verify Ubuntu Release &amp; Architecture</h3>
+  <pre><code class="language-bash">lsb_release -a
+lsb_release -cs
+uname -m</code></pre>
+
+  <h3>Step 2: Install <code>eza</code> on Ubuntu</h3>
+  <pre><code class="language-bash"># Option A: Direct APT install
+sudo apt update
+sudo apt install -y eza
+
+# Option B: Third-party APT repository (deb.griffo.io)
+sudo apt update &amp;&amp; sudo apt install -y curl gpg lsb-release
+sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc \
+  | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo "deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(lsb_release -cs) main" \
+  | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list
+sudo apt update &amp;&amp; sudo apt install -y eza
+
+# Option C: Cargo (Rust) install
+cargo install eza
+
+# Verify installation
+eza --version</code></pre>
+
+  <h3>Step 3: Persist <code>eza</code> Tree &amp; Git Aliases in <code>~/.bashrc</code></h3>
+  <pre><code class="language-bash">cat &lt;&lt; 'EOF' &gt;&gt; ~/.bashrc
+
+# eza aliases
+alias ls='eza --group-directories-first'
+alias ll='eza -l --header --git --group-directories-first'
+alias la='eza -la --header --git --group-directories-first'
+alias lt='eza -l --sort=modified --reverse --header'
+alias tree='eza --tree --git-ignore --group-directories-first'
+alias t2='eza --tree --level=2 --git-ignore --group-directories-first'
+alias t3='eza --tree --level=3 --git-ignore --group-directories-first'
+alias tg='eza --tree --level=2 --git --group-directories-first'
+alias grepos='eza -l --git-repos'
+EOF
+
+source ~/.bashrc</code></pre>
+
+  <h3>Step 4: Key Tree &amp; Git Flags Reference</h3>
+  <table>
+    <thead>
+      <tr><th>Flag / Option</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>-T</code>, <code>--tree</code></td><td>Render nested subdirectories as a tree</td></tr>
+      <tr><td><code>-L DEPTH</code>, <code>--level=DEPTH</code></td><td>Limit recursion depth (such as <code>--level=2</code> or <code>--level=3</code>)</td></tr>
+      <tr><td><code>-D</code>, <code>--only-dirs</code></td><td>Show directories only</td></tr>
+      <tr><td><code>--group-directories-first</code></td><td>List folders before files</td></tr>
+      <tr><td><code>-I GLOBS</code>, <code>--ignore-glob=GLOBS</code></td><td>Exclude pipe-separated glob patterns (e.g., <code>*.log|node_modules|.git</code>)</td></tr>
+      <tr><td><code>--git</code></td><td>Show Git status markers alongside entries</td></tr>
+      <tr><td><code>--git-ignore</code></td><td>Hide entries ignored by <code>.gitignore</code></td></tr>
+      <tr><td><code>--git-repos</code></td><td>Show repository status for child Git repositories</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Step 5: Install <code>linux/tree2html.py</code> and Add <code>htree</code></h3>
+  <pre><code class="language-bash">sudo cp linux/tree2html.py /bin/tree2html.py
+sudo chmod +x /bin/tree2html.py
+
+cat &lt;&lt; 'EOF' &gt;&gt; ~/.bashrc
+
+# Generate collapsible HTML directory tree
+htree() {
+  local target="."
+  local out="tree-output.html"
+  if [[ $# -eq 1 &amp;&amp; "$1" == *.html ]]; then
+    out="$1"
+  else
+    target="${1:-.}"
+    out="${2:-tree-output.html}"
+  fi
+  eza --tree --git-ignore --group-directories-first "$target" | /bin/tree2html.py "$out"
+}
+EOF
+
+source ~/.bashrc
+htree ~/my-repo /mnt/shared/project-tree.html</code></pre>
+
+  <h2>Part 2: Windows 11 (PowerShell) Setup</h2>
+
+  <h3>Step 6: Install <code>eza</code> &amp; Copy Python Scripts</h3>
+  <pre><code class="language-powershell">winget install -e --id eza-community.eza
+New-Item -ItemType Directory -Force -Path "$HOME\bin" | Out-Null
+Copy-Item .\windows\tree2html.py "$HOME\bin\tree2html.py"
+Copy-Item .\windows\build_master_trees.py "$HOME\bin\build_master_trees.py"</code></pre>
+
+  <h3>Step 7: Add <code>htree</code> to PowerShell <code>$PROFILE</code></h3>
+  <pre><code class="language-powershell">if ((Get-ExecutionPolicy -Scope CurrentUser) -eq "Restricted") {
+    Set-ExecutionPolicy -Scope CurrentUser RemoteSigned -Force
+}
+
+$profileBlock = @'
+
+# Generate collapsible HTML directory tree
+function htree {
+    param(
+        [string]$Target = ".",
+        [string]$Out = "tree-output.html"
+    )
+    if ($PSBoundParameters.Count -eq 1 -and $Target -like "*.html") {
+        $Out = $Target
+        $Target = "."
+    }
+    $prevOut = $OutputEncoding
+    $prevConsole = [Console]::OutputEncoding
+    $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+    $OutputEncoding = $utf8NoBom
+    [Console]::OutputEncoding = $utf8NoBom
+    try {
+        eza --tree --git-ignore --group-directories-first $Target | python "$HOME\bin\tree2html.py" $Out
+    } finally {
+        $OutputEncoding = $prevOut
+        [Console]::OutputEncoding = $prevConsole
+    }
+}
+'@
+
+$profileDir = Split-Path -Parent $PROFILE
+New-Item -ItemType Directory -Path $profileDir -Force | Out-Null
+[System.IO.File]::WriteAllText($PROFILE, $profileBlock, [System.Text.UTF8Encoding]::new($false))
+. $PROFILE</code></pre>
+
+  <h2>Part 3: Multi-Drive Aggregation &amp; Duplicate File Finder</h2>
+
+  <h3>Step 8: Export Per-Drive Snapshots &amp; Run Duplicate Analysis</h3>
+  <pre><code class="language-powershell">$treeDir = "\\NAS-SERVER\SharedDocs\drive-trees"
+New-Item -ItemType Directory -Force -Path $treeDir | Out-Null
+
+foreach ($drv in @("C", "D", "E", "F")) {
+    if (Test-Path "${drv}:\") {
+        htree "${drv}:\" "$treeDir\workstation-$($drv.ToLower())-drive-tree.html"
+    }
+}
+
+# Generate all 3 duplicate report variants + combined all-drives tree in one pass
+python "$HOME\bin\build_master_trees.py" --batch</code></pre>
+</div>
+</article>
+</body>
+</html>
+

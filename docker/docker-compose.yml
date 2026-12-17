@@ -1,0 +1,19 @@
+services:
+  tree-viewer:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: eza-tree-viewer
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - "${TREE_OUTPUT_DIR:-../trees}:/usr/share/nginx/html:ro"
